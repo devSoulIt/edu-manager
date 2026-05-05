@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String   @id @default(cuid())
+  email                String   @unique
+  name                 String
+  password             String
+  role                 Role     @default(TEACHER)
+  plan                 Plan     @default(FREE)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  courses              Course[]
+}
+
+model Course {
+  id          String             @id @default(cuid())
+  name        String
+  year        Int
+  division    String
+  subject     String
+  userId      String
+  user        User               @relation(fields: [userId], references: [id])
+  students    Student[]
+  evaluations Evaluation[]
+  attendance  AttendanceRecord[]
+  events      Event[]
+  createdAt   DateTime           @default(now())
+}
+
+model Student {
+  id            String             @id @default(cuid())
+  firstName     String
+  lastName      String
+  dni           String?
+  courseId      String
+  course        Course             @relation(fields: [courseId], references: [id])
+  grades        Grade[]
+  attendance    AttendanceRecord[]
+  followUpNotes FollowUpNote[]
+}
+
+model Evaluation {
+  id       String   @id @default(cuid())
+  name     String
+  type     EvalType
+  date     DateTime
+  maxScore Float    @default(10)
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id])
+  grades   Grade[]
+}
+
+model Grade {
+  id           String     @id @default(cuid())
+  score        Float?
+  notes        String?
+  studentId    String
+  evaluationId String
+  student      Student    @relation(fields: [studentId], references: [id])
+  evaluation   Evaluation @relation(fields: [evaluationId], references: [id])
+
+  @@unique([studentId, evaluationId])
+}
+
+model AttendanceRecord {
+  id        String           @id @default(cuid())
+  date      DateTime
+  status    AttendanceStatus @default(PRESENT)
+  studentId String
+  courseId  String
+  student   Student          @relation(fields: [studentId], references: [id])
+  course    Course           @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, date])
+}
+
+model Event {
+  id          String    @id @default(cuid())
+  title       String
+  date        DateTime
+  type        EventType
+  description String?
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id])
+}
+
+model FollowUpNote {
+  id        String   @id @default(cuid())
+  note      String
+  date      DateTime @default(now())
+  studentId String
+  authorId  String
+  student   Student  @relation(fields: [studentId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+}
+
+enum Plan {
+  FREE
+  PRO
+  SCHOOL
+}
+
+enum EvalType {
+  PARCIAL
+  TP
+  RECUPERATORIO
+  OTRO
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum EventType {
+  PARCIAL
+  TP
+  INSTITUTIONAL
+  OTHER
+}
